@@ -1,0 +1,19 @@
+# This is a Unity package, imported into a project — not a project itself.
+# No Library/, Temp/, etc. here. Keep .meta files (Unity needs them), but a
+# bare package repo has none until it is imported; add them when they appear.
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+*.swp
+# NB: not "*~" — that would match the UPM "Samples~" folder, which must be kept.
+*.bak
+
+# Build/test artefacts if someone opens this inside a throwaway project
+[Ll]ibrary/
+[Tt]emp/
+[Oo]bj/
+[Bb]uild/
+[Ll]ogs/
+*.csproj
+*.sln
