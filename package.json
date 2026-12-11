@@ -11,7 +11,8 @@
   },
   "documentationUrl": "https://docs.umicat.ai/en/docs/ai-service/overview",
   "dependencies": {
-    "com.unity.nuget.newtonsoft-json": "3.2.1"
+    "com.unity.nuget.newtonsoft-json": "3.2.1",
+    "com.unity.modules.unitywebrequest": "1.0.0"
   },
   "samples": [
     {

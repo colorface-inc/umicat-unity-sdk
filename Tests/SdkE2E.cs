@@ -172,7 +172,7 @@ namespace Umicat.AI.Tests
             Check(tk.Result.Ok && (tk.Result.Say ?? "").StartsWith("[fake reply · suspect (draft)]"), "FakeReplies answers without a model", tk.Result.Say);
             Check(tk.Result.Ok && tk.Result.Usage?["model"]?.ToString() == "fake", "and says it was fake", tk.Result.Usage);
             var acts = tk.Result.Do;
-            Check(acts.Count == 1 && acts[0].Name == "accuse" && acts[0].Args?["certainty"]?.Value<double>() == 1,
+            Check(acts.Count == 1 && acts[0].Name == "accuse" && (double?)(acts[0].Args?["certainty"]) == 1,
                 "with the declared action and example arguments", acts.Count);
 
             var tc = _ai.Complete(new UmicatCompleteRequest { Prompt = "Name three suspects" });
