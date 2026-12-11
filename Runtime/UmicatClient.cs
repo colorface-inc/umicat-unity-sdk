@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 using System.Text;
 using System.Threading.Tasks;
 using Newtonsoft.Json;
@@ -7,6 +8,8 @@ using Newtonsoft.Json.Linq;
 using Newtonsoft.Json.Serialization;
 using UnityEngine;
 using UnityEngine.Networking;
+
+[assembly: InternalsVisibleTo("Umicat.AI.Tests")]
 
 namespace Umicat.AI
 {
@@ -64,9 +67,18 @@ namespace Umicat.AI
 
         private string _projectId = "";
         private string _baseUrl = DefaultBaseUrl;
-        private int _timeoutSec = 30;
         private Func<Task<string>> _ticketProvider;
         private string _devTokenOverride;
+
+        /// <summary>Seconds before an HTTP call gives up with <c>timeout</c>.</summary>
+        public int TimeoutSeconds { get; set; } = 30;
+
+        /// <summary>The API base URL. Set strips a trailing slash.</summary>
+        public string BaseUrl
+        {
+            get => _baseUrl;
+            set => _baseUrl = string.IsNullOrEmpty(value) ? DefaultBaseUrl : value.TrimEnd('/');
+        }
 
         /// <summary>Developer sessions only: call the workspace playbooks, not the release.</summary>
         public bool UseDrafts { get; set; } = true;
@@ -90,8 +102,8 @@ namespace Umicat.AI
             _projectId = (projectId ?? "").Trim();
             if (options != null)
             {
-                if (!string.IsNullOrEmpty(options.BaseUrl)) _baseUrl = options.BaseUrl.TrimEnd('/');
-                if (options.TimeoutSeconds.HasValue) _timeoutSec = options.TimeoutSeconds.Value;
+                if (!string.IsNullOrEmpty(options.BaseUrl)) BaseUrl = options.BaseUrl;
+                if (options.TimeoutSeconds.HasValue) TimeoutSeconds = options.TimeoutSeconds.Value;
                 if (options.SteamTicketProvider != null) _ticketProvider = options.SteamTicketProvider;
                 if (options.UseDrafts.HasValue) UseDrafts = options.UseDrafts.Value;
                 if (options.FakeReplies.HasValue) FakeReplies = options.FakeReplies.Value;
@@ -135,6 +147,13 @@ namespace Umicat.AI
             _token = "";
             _tokenExpiresMs = 0;
         }
+
+        /// <summary>
+        /// Test hook: replace the stored token without re-signing, leaving the expiry
+        /// untouched, so the next call sends a token the server will refuse and the SDK's
+        /// 401 re-exchange can be exercised. Not for game code.
+        /// </summary>
+        internal void OverrideTokenForTesting(string token) => _token = token;
 
         /// <summary>
         /// Sign in now rather than on the first call (for example behind a loading screen).
@@ -244,7 +263,7 @@ namespace Umicat.AI
             {
                 uploadHandler = new UploadHandlerRaw(Encoding.UTF8.GetBytes(json)),
                 downloadHandler = new DownloadHandlerBuffer(),
-                timeout = _timeoutSec,
+                timeout = TimeoutSeconds,
             };
             req.SetRequestHeader("Content-Type", "application/json");
             req.SetRequestHeader("User-Agent", "umicat-unity-sdk/" + Version);
@@ -257,7 +276,7 @@ namespace Umicat.AI
             {
                 var err = req.error ?? "";
                 if (err.IndexOf("timeout", StringComparison.OrdinalIgnoreCase) >= 0)
-                    return PostResult.Fail(Fail("timeout", 0, $"no answer within {_timeoutSec} s"));
+                    return PostResult.Fail(Fail("timeout", 0, $"no answer within {TimeoutSeconds} s"));
                 return PostResult.Fail(Fail("network", 0, "the request failed: " + err));
             }
 
