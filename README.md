@@ -5,9 +5,9 @@ calling an [umicat AI service](https://docs.umicat.ai/en/docs/ai-service/overvie
 over HTTPS. The SDK does the Steam sign-in, holds a short-lived per-player
 token, and never ships a model key inside your build.
 
-> Status: **0.1.0, early.** The API is in place and unit-tested; the live
-> end-to-end test against Steam and a store listing are still to come. See
-> `CHANGELOG.md`.
+> Status: **0.1.0.** Unit-tested, and the layer-3 e2e (incl. real Steam) passes
+> against prod (2026-12-11, Unity 6000.0.85f2 — see `TESTING.md`). A store
+> listing is still to come.
 
 This mirrors the [Godot SDK](https://github.com/colorface-inc/umicat-godot-sdk)
 call for call. For any other engine, the raw

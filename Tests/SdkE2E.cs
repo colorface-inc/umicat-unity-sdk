@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Reflection;
 using System.Threading.Tasks;
 using NUnit.Framework;
 using UnityEngine;
@@ -59,7 +60,7 @@ namespace Umicat.AI.Tests
             _ai = new UmicatClient();
             _ai.SignedIn += _ => _signIns++;
 
-            var ticketProvider = SteamTicketProvider ?? EnvTicketOnce();
+            var ticketProvider = ResolveSteamProvider();
             _ai.Configure(Env("UMICAT_PROJECT"), new UmicatOptions
             {
                 BaseUrl = Env("UMICAT_BASE") != "" ? Env("UMICAT_BASE") : null,
@@ -84,7 +85,8 @@ namespace Umicat.AI.Tests
             Check(t0.Result.Ok && t1.Result.Ok, "two concurrent first calls both answer", t0.Result.Error);
             Check(_signIns == 1, "and share one sign-in", _signIns);
             Check((t0.Result.Say ?? "").ToLower().Contains("meow"), "the reply follows the released playbook", t0.Result.Say);
-            Check(t0.Result.Usage?["balanceCredits"] == null, "the developer's balance is not in the reply", t0.Result.Usage);
+            // The server redacts the developer's balance to -1 for a player (not absent).
+            Check((long?)(t0.Result.Usage?["balanceCredits"]) == -1, "the developer's balance is redacted in the reply", t0.Result.Usage);
             Check(_ai.SteamId().Length == 17, "the SDK knows the player's SteamID", _ai.SteamId());
 
             var tc = _ai.Complete(new UmicatCompleteRequest { Prompt = "Reply with the single word: ready" });
@@ -119,7 +121,7 @@ namespace Umicat.AI.Tests
             _ai.BaseUrl = savedBase;
 
             var savedId = Env("UMICAT_PROJECT");
-            _ai.Configure("", new UmicatOptions { SteamTicketProvider = SteamTicketProvider ?? EnvTicketOnce() });
+            _ai.Configure("", new UmicatOptions { SteamTicketProvider = ResolveSteamProvider() });
             var tu = _ai.Act(new UmicatActRequest { Playbook = "suspect" });
             yield return Await(tu);
             Check(!tu.Result.Ok && tu.Result.Error.Code == "not_configured", "no project id is not_configured", tu.Result.Error);
@@ -186,6 +188,24 @@ namespace Umicat.AI.Tests
             var t = _ai.Act(new UmicatActRequest { Playbook = "suspect" });
             yield return Await(t);
             Check(!t.Result.Ok && t.Result.Error.Code == "unauthorized", "a bad developer token is unauthorized, not a Steam fallback", t.Result.Error);
+        }
+
+        // Steam phases need fresh tickets. If a host project provides a
+        // `UmicatSteamTicketProvider` with a static `Task<string> GetFreshTicketAsync()`
+        // (referencing its own Steam wrapper, e.g. Steamworks.NET), we find it by
+        // reflection — so this test assembly never depends on any Steam wrapper.
+        private Func<Task<string>> ResolveSteamProvider()
+        {
+            if (SteamTicketProvider != null) return SteamTicketProvider;
+            foreach (var asm in AppDomain.CurrentDomain.GetAssemblies())
+            {
+                Type t = null;
+                try { t = asm.GetType("UmicatSteamTicketProvider"); } catch { }
+                var m = t?.GetMethod("GetFreshTicketAsync", BindingFlags.Public | BindingFlags.Static);
+                if (m != null && typeof(Task<string>).IsAssignableFrom(m.ReturnType))
+                    return () => (Task<string>)m.Invoke(null, null);
+            }
+            return EnvTicketOnce();
         }
 
         // Fallback when no host Steam helper is wired: hand over UMICAT_STEAM_TICKET_HEX once.

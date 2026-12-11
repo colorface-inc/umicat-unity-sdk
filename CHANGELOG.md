@@ -15,5 +15,6 @@ ADR-070).
 - Error codes mapped from HTTP status; never throws.
 - Innkeeper sample; EditMode tests for status mapping and the not-configured path.
 
-Not done: a live end-to-end run against prod (the Godot SDK's layer-3 e2e,
-ported), a Steamworks.NET helper, UPM/Asset Store listing.
+Validated 2026-12-11 (Unity 6000.0.85f2): unit tests 11/11, and the full
+layer-3 e2e incl. both Steam phases ALL CHECKS PASSED. See TESTING.md.
+Not done: UPM git-URL / Asset Store listing.
