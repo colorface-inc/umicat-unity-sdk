@@ -127,7 +127,34 @@ namespace Umicat.AI
             };
         }
 
-        /// <summary>A one-shot completion with no playbook. Pass a <see cref="UmicatCompleteRequest"/> or any object.</summary>
+        /// <summary>
+        /// Run a task: a prompt you wrote in the AI service project
+        /// (<c>public/tasks/&lt;name&gt;.md</c>), by name, with the values it declares.
+        /// The game never sends the prompt. <paramref name="variables"/> is a
+        /// dictionary or an anonymous object: <c>new { rarity = "rare", level = 12 }</c>.
+        /// <para>A value that does not fit what the task declares comes back with
+        /// <c>Ok = false</c> and <c>Error.Status == 400</c> naming the variable; no model
+        /// is called. A task whose output is <c>one-of</c> answers with one of its
+        /// choices, or <c>Ok = false</c> with no text when the model's answer was none
+        /// of them.</para>
+        /// <para>Named RunTask, not Task, so it does not collide with
+        /// <see cref="System.Threading.Tasks.Task"/>.</para>
+        /// </summary>
+        public async Task<UmicatCompleteResult> RunTask(string task, object variables = null)
+        {
+            var res = await CallRaw("/task", new { task, variables = variables ?? new { } });
+            if (!res.Ok) return new UmicatCompleteResult { Ok = false, Error = res.Error };
+            // one-of with no matching choice: the server answers ok:false and no text.
+            bool ok = res.Body["ok"]?.ToObject<bool?>() ?? true;
+            return new UmicatCompleteResult { Ok = ok, Text = res.Body["text"]?.ToString() ?? "" };
+        }
+
+        /// <summary>
+        /// A completion whose PROMPT the game supplies. Pass a <see cref="UmicatCompleteRequest"/> or any object.
+        /// A released game gets 403 from this unless the project's owner turned on
+        /// "Accept prompts written in the game" — use <see cref="RunTask"/> instead. It
+        /// always works in a developer session.
+        /// </summary>
         public async Task<UmicatCompleteResult> Complete(object request)
         {
             var res = await CallRaw("/complete", request);
@@ -242,6 +269,7 @@ namespace Umicat.AI
             if (!IsDevSession()) return "";
             var q = new List<string>();
             if (UseDrafts && path == "/act") q.Add("playbooks=draft");
+            if (UseDrafts && path == "/task") q.Add("tasks=draft");
             if (FakeReplies) q.Add("fake=1");
             return q.Count == 0 ? "" : "?" + string.Join("&", q);
         }
@@ -365,6 +393,7 @@ namespace Umicat.AI
 
         public static void Configure(string projectId, UmicatOptions options = null) => Instance.Configure(projectId, options);
         public static Task<UmicatActResult> Act(object request) => Instance.Act(request);
+        public static Task<UmicatCompleteResult> RunTask(string task, object variables = null) => Instance.RunTask(task, variables);
         public static Task<UmicatCompleteResult> Complete(object request) => Instance.Complete(request);
         public static Task<UmicatSession> SignIn() => Instance.SignIn();
         public static void SignOut() => Instance.SignOut();

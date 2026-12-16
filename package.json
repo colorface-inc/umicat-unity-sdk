@@ -1,6 +1,6 @@
 {
   "name": "ai.umicat.sdk",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "displayName": "umicat AI",
   "description": "Call umicat AI characters from your Steam game: Steam sign-in, a short-lived per-player token, and act/complete over HTTPS. No model key ships in your build.",
   "unity": "2021.3",

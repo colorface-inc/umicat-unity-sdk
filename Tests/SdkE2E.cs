@@ -89,9 +89,23 @@ namespace Umicat.AI.Tests
             Check((long?)(t0.Result.Usage?["balanceCredits"]) == -1, "the developer's balance is redacted in the reply", t0.Result.Usage);
             Check(_ai.SteamId().Length == 17, "the SDK knows the player's SteamID", _ai.SteamId());
 
+            // A task: the prompt is in the AI service project, the game sends a name and values.
+            var taskRun = _ai.RunTask("mood", new { said = "Give me your gold or else.", loud = "shouting" });
+            yield return Await(taskRun);
+            Check(taskRun.Result.Ok && (taskRun.Result.Text == "friendly" || taskRun.Result.Text == "hostile"), "a released task answers with one of its choices", taskRun.Result.Text);
+            taskRun = _ai.RunTask("mood", new { said = "hi", loud = "whispering" });
+            yield return Await(taskRun);
+            Check(!taskRun.Result.Ok && taskRun.Result.Error.Status == 400 && taskRun.Result.Error.Message.Contains("\"loud\" must be one of"),
+                "a value that does not fit is refused, naming the variable", taskRun.Result.Error);
+            taskRun = _ai.RunTask("no_such_task");
+            yield return Await(taskRun);
+            Check(!taskRun.Result.Ok && taskRun.Result.Error.Status == 404, "a task that is not in the release is a 404", taskRun.Result.Error);
+
+            // A prompt written in the game: a released game is refused unless the owner allowed it.
             var tc = _ai.Complete(new UmicatCompleteRequest { Prompt = "Reply with the single word: ready" });
             yield return Await(tc);
-            Check(tc.Result.Ok && (tc.Result.Text ?? "").ToLower().Contains("ready"), "complete answers", tc.Result.Error);
+            Check(!tc.Result.Ok && tc.Result.Error.Status == 403 && tc.Result.Error.Message.Contains("does not accept prompts written in the game"),
+                "complete from a released game is refused by default", tc.Result.Error);
 
             // A token the server no longer accepts: one fresh ticket, one retry, caller never sees it.
             _ai.OverrideTokenForTesting("not-a-token");
@@ -179,7 +193,15 @@ namespace Umicat.AI.Tests
 
             var tc = _ai.Complete(new UmicatCompleteRequest { Prompt = "Name three suspects" });
             yield return Await(tc);
-            Check(tc.Result.Ok && (tc.Result.Text ?? "").StartsWith("[fake completion]"), "fake completions too", tc.Result.Text);
+            Check(tc.Result.Ok && (tc.Result.Text ?? "").StartsWith("[fake completion]"), "fake completions too — a developer may always send a prompt", tc.Result.Text);
+            // The DRAFT task (unreleased): UseDrafts covers tasks as it covers playbooks.
+            var draftRun = _ai.RunTask("draft_only", new { word = "x" });
+            yield return Await(draftRun);
+            Check(draftRun.Result.Ok && draftRun.Result.Text == "[fake reply for task draft_only]", "a draft task is callable from the editor", draftRun.Result.Text);
+            draftRun = _ai.RunTask("draft_only", new { word = "this is far too long" });
+            yield return Await(draftRun);
+            Check(!draftRun.Result.Ok && draftRun.Result.Error.Status == 400 && draftRun.Result.Error.Message.Contains("at most 5 characters"),
+                "and checks its variables like a released one", draftRun.Result.Error);
             _ai.FakeReplies = false;
         }
 
