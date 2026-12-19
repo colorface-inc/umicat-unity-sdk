@@ -72,5 +72,39 @@ namespace Umicat.AI.Tests
             Assert.AreEqual("string", (string)j["args"]["note"]);
             Assert.IsNull(j["description"]);
         }
+
+        [Test]
+        public void MemoryOption_SerializesTheWayTheServiceReadsIt()
+        {
+            var req = new UmicatActRequest
+            {
+                Playbook = "mira",
+                Memory = new UmicatMemoryOption { Key = "npc:mira", Read = new UmicatMemoryRead { MaxChars = 4000 }, Write = true },
+            };
+            var j = Newtonsoft.Json.Linq.JObject.Parse(UmicatClient.SerializeForTest(req));
+            Assert.AreEqual("npc:mira", (string)j["memory"]["key"]);
+            Assert.AreEqual(4000, (int)j["memory"]["read"]["maxChars"]);
+            Assert.AreEqual(true, (bool)j["memory"]["write"]);
+            Assert.IsNull(j["memory"]["expiresInDays"]);
+
+            var none = Newtonsoft.Json.Linq.JObject.Parse(UmicatClient.SerializeForTest(new UmicatActRequest { Playbook = "mira" }));
+            Assert.IsNull(none["memory"]);
+        }
+
+        [Test]
+        public void ParseAct_ReadsMemoryAndAListOfMemories()
+        {
+            var r = UmicatClient.ParseAct(Newtonsoft.Json.Linq.JObject.Parse(
+                "{\"ok\":true,\"say\":\"Hi\",\"memory\":{\"attachedChars\":120,\"stored\":true}}"));
+            Assert.AreEqual(120, r.Memory.AttachedChars);
+            Assert.IsTrue(r.Memory.Stored);
+            Assert.IsNull(UmicatClient.ParseAct(Newtonsoft.Json.Linq.JObject.Parse("{\"ok\":true}")).Memory);
+
+            var list = UmicatClient.ParseMemoryList(Newtonsoft.Json.Linq.JObject.Parse(
+                "{\"memories\":[{\"key\":\"npc:mira\",\"chars\":153,\"entries\":2,\"expiresAt\":null,\"updatedAt\":\"2026-12-18T20:05:00Z\"}]}"));
+            Assert.AreEqual("npc:mira", list.Memories[0].Key);
+            Assert.AreEqual(2, list.Memories[0].Entries);
+            Assert.IsNull(list.Memories[0].ExpiresAt);
+        }
     }
 }

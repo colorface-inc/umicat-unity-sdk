@@ -5,7 +5,7 @@ calling an [umicat AI service](https://docs.umicat.ai/en/docs/ai-service/overvie
 over HTTPS. The SDK does the Steam sign-in, holds a short-lived per-player
 token, and never ships a model key inside your build.
 
-> Status: **0.4.0.** Unit-tested, and the layer-3 e2e (incl. real Steam) passes
+> Status: **0.5.0.** Unit-tested, and the layer-3 e2e (incl. real Steam) passes
 > against prod (2026-12-11, Unity 6000.0.85f2 — see `TESTING.md`). A store
 > listing is still to come.
 

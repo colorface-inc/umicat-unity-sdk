@@ -84,4 +84,4 @@ for this (a type name or a `UmicatArgSpec`).
 Public, installed by git URL. Bump `package.json` `version`, the `Version`
 const in `UmicatClient.cs` (the User-Agent — it said 0.1.0 until 0.3.0), the
 README status line and `CHANGELOG.md`; run the EditMode tests through the host
-project (see TESTING.md); tag `vX.Y.Z`. 0.3.0 and 0.4.0 on 2026-12-19.
+project (see TESTING.md); tag `vX.Y.Z`. 0.3.0, 0.4.0 and 0.5.0 (memory) on 2026-12-19.

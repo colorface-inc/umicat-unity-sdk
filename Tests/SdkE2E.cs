@@ -205,6 +205,32 @@ namespace Umicat.AI.Tests
             Check(tk.Result.Missing.Count == 1 && tk.Result.Missing[0] == "set_mood" && tk.Result.Rejected.Count == 0,
                 "a required action it did not call comes back under Missing", string.Join(",", tk.Result.Missing));
 
+            // Memory (0.5.0): a fact written by the game, then a turn that reads and stores.
+            var mw = _ai.MemoryWrite("npc:mira", "The player saved the cat.");
+            yield return Await(mw);
+            Check(mw.Result.Ok, "MemoryWrite stores a fact", mw.Result.Error?.ToString());
+            var memAct = _ai.Act(new UmicatActRequest
+            {
+                Playbook = "suspect",
+                History = ask.History,
+                Memory = new UmicatMemoryOption { Key = "npc:mira", Read = new UmicatMemoryRead { MaxChars = 4000 }, Write = true },
+            });
+            yield return Await(memAct);
+            Check(memAct.Result.Ok && memAct.Result.Memory != null && memAct.Result.Memory.AttachedChars > 0 && memAct.Result.Memory.Stored,
+                "Act reads the memory and stores the turn", memAct.Result.Memory?.AttachedChars);
+            var ml = _ai.MemoryList();
+            yield return Await(ml);
+            Check(ml.Result.Ok && ml.Result.Memories.Count == 1 && ml.Result.Memories[0].Entries == 2,
+                "MemoryList names it, with the fact and the turn", ml.Result.Memories.Count);
+            var mr = _ai.MemoryRead("npc:mira");
+            yield return Await(mr);
+            Check(mr.Result.Ok && mr.Result.Entries.Count == 2 && mr.Result.Entries[0].Kind == "fact", "MemoryRead returns them oldest first", mr.Result.Entries.Count);
+            var mc = _ai.MemoryClear("npc:mira");
+            yield return Await(mc);
+            var after = _ai.MemoryList();
+            yield return Await(after);
+            Check(mc.Result.Ok && after.Result.Memories.Count == 0, "MemoryClear forgets it", after.Result.Memories.Count);
+
             var tc = _ai.Complete(new UmicatCompleteRequest { Prompt = "Name three suspects" });
             yield return Await(tc);
             Check(tc.Result.Ok && (tc.Result.Text ?? "").StartsWith("[fake completion]"), "fake completions too — a developer may always send a prompt", tc.Result.Text);

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.5.0 — 2026-12-19
+
+- Conversation memory (ADR-078): `UmicatActRequest.Memory` (`UmicatMemoryOption`:
+  `Key`, `Read.MaxChars`, `Write`, `ExpiresInDays`), `UmicatActResult.Memory`
+  (`AttachedChars`, `Stored`), and `MemoryList` / `MemoryRead` / `MemoryClear` /
+  `MemoryWrite`.
+- `UmicatError.Reason`: the service's own reason when it gives one
+  (`feature_not_enabled`, `memory_needs_player`, `memory_not_configured`).
+
 ## 0.4.0 — 2026-12-19
 
 - Arg limits and required actions on `act`. `UmicatActionSpec.Args` is now

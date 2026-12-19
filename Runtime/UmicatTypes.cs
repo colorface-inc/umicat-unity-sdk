@@ -19,7 +19,77 @@ namespace Umicat.AI
         public List<UmicatRejectedAction> Rejected = new List<UmicatRejectedAction>();
         /// <summary>Actions marked <c>Required</c> with no accepted call this turn. Your game decides what that means (usually: keep the value you have). Empty when none.</summary>
         public List<string> Missing = new List<string>();
+        /// <summary>What this call did with memory; null when the request asked for none.</summary>
+        public UmicatMemoryResult Memory;
         /// <summary>Set when <see cref="Ok"/> is false.</summary>
+        public UmicatError Error;
+    }
+
+    /// <summary>What an act call did with memory (ADR-078).</summary>
+    public sealed class UmicatMemoryResult
+    {
+        /// <summary>Characters of stored conversation attached to the call.</summary>
+        public int AttachedChars;
+        /// <summary>True when this turn was stored.</summary>
+        public bool Stored;
+    }
+
+    /// <summary>A call's memory use: put on <see cref="UmicatActRequest.Memory"/>.</summary>
+    public sealed class UmicatMemoryOption
+    {
+        /// <summary>The game's name for this memory, inside the signed-in player's own space.</summary>
+        public string Key;
+        /// <summary>Attach the stored conversation to this call. Null = do not read.</summary>
+        public UmicatMemoryRead Read;
+        /// <summary>Store this turn (the history lines you send, and the reply). Send only the NEW lines then.</summary>
+        public bool? Write;
+        /// <summary>Expire this many days after this call; 0 = never; null keeps what the memory has.</summary>
+        public int? ExpiresInDays;
+    }
+
+    public sealed class UmicatMemoryRead
+    {
+        /// <summary>The most recent stored turns up to this many characters (cut to the developer's ceiling).</summary>
+        public int MaxChars;
+    }
+
+    /// <summary>A call with no result but success or an error.</summary>
+    public sealed class UmicatResult
+    {
+        public bool Ok;
+        public UmicatError Error;
+    }
+
+    public sealed class UmicatMemoryKey
+    {
+        public string Key;
+        public long Chars;
+        public int Entries;
+        public string ExpiresAt;
+        public string UpdatedAt;
+    }
+
+    public sealed class UmicatMemoryList
+    {
+        public bool Ok;
+        public List<UmicatMemoryKey> Memories = new List<UmicatMemoryKey>();
+        public UmicatError Error;
+    }
+
+    public sealed class UmicatMemoryEntry
+    {
+        /// <summary><c>turn</c> or <c>fact</c>.</summary>
+        public string Kind;
+        /// <summary>turn: {history, say?, do?}; fact: {fact}.</summary>
+        public JObject Content;
+        public string At;
+    }
+
+    public sealed class UmicatMemoryEntries
+    {
+        public bool Ok;
+        public string Key;
+        public List<UmicatMemoryEntry> Entries = new List<UmicatMemoryEntry>();
         public UmicatError Error;
     }
 
@@ -58,6 +128,8 @@ namespace Umicat.AI
         public string Code;
         public int Status;
         public string Message;
+        /// <summary>The service's own reason when it gives one (<c>feature_not_enabled</c>, <c>memory_needs_player</c>, …); else null.</summary>
+        public string Reason;
 
         public override string ToString() => $"{Code} ({Status}): {Message}";
     }
@@ -85,6 +157,8 @@ namespace Umicat.AI
         public List<UmicatActionSpec> Actions;
         /// <summary>Model/maxTokens/temperature, etc. Ignored when the developer pays with their own key.</summary>
         public object Options;
+        /// <summary>This call's use of conversation memory (0.5.0). Null = none.</summary>
+        public UmicatMemoryOption Memory;
     }
 
     /// <summary>One turn of history. <see cref="From"/> is <c>player</c>, <c>npc</c> or <c>event</c>.</summary>

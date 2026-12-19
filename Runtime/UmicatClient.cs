@@ -57,7 +57,7 @@ namespace Umicat.AI
     {
         public const string Identity = "umicat";
         public const string DefaultBaseUrl = "https://api.umicat.ai";
-        public const string Version = "0.4.0";
+        public const string Version = "0.5.0";
 
         /// <summary>Renew this long before expiry, so a call never leaves with a token that dies in flight.</summary>
         private const long RenewMarginMs = 60_000;
@@ -136,6 +136,67 @@ namespace Umicat.AI
                         r.Rejected.Add(new UmicatRejectedAction { Name = o["name"]?.ToString() ?? "", Args = o["args"] as JObject, Reason = o["reason"]?.ToString() ?? "" });
             if (b["missing"] is JArray missing)
                 foreach (var item in missing) r.Missing.Add(item.ToString());
+            if (b["memory"] is JObject mem)
+                r.Memory = new UmicatMemoryResult
+                {
+                    AttachedChars = mem["attachedChars"]?.ToObject<int?>() ?? 0,
+                    Stored = mem["stored"]?.ToObject<bool?>() ?? false,
+                };
+            return r;
+        }
+
+        // ── memory (ADR-078, 0.5.0) ──────────────────────────────────────────
+
+        /// <summary>This player's memories.</summary>
+        public async Task<UmicatMemoryList> MemoryList()
+        {
+            var res = await CallRaw("/memory/list", new { });
+            if (!res.Ok) return new UmicatMemoryList { Ok = false, Error = res.Error };
+            return ParseMemoryList(res.Body);
+        }
+
+        /// <summary>What one memory holds, oldest first. Each entry's <c>Content</c> is the stored JSON.</summary>
+        public async Task<UmicatMemoryEntries> MemoryRead(string key)
+        {
+            var res = await CallRaw("/memory/read", new { key });
+            if (!res.Ok) return new UmicatMemoryEntries { Ok = false, Error = res.Error };
+            var r = new UmicatMemoryEntries { Ok = true, Key = key };
+            if (res.Body["entries"] is JArray arr)
+                foreach (var item in arr)
+                    if (item is JObject o)
+                        r.Entries.Add(new UmicatMemoryEntry { Kind = o["kind"]?.ToString() ?? "", Content = o["content"] as JObject, At = o["at"]?.ToString() });
+            return r;
+        }
+
+        /// <summary>Forget one memory of this player.</summary>
+        public async Task<UmicatResult> MemoryClear(string key)
+        {
+            var res = await CallRaw("/memory/clear", new { key });
+            return new UmicatResult { Ok = res.Ok, Error = res.Error };
+        }
+
+        /// <summary>Write a fact into a memory; the character hears it as the game speaking.
+        /// <paramref name="expiresInDays"/>: null keeps the memory's expiry, 0 = never.</summary>
+        public async Task<UmicatResult> MemoryWrite(string key, string fact, int? expiresInDays = null)
+        {
+            var res = await CallRaw("/memory/write", new { key, fact, expiresInDays });
+            return new UmicatResult { Ok = res.Ok, Error = res.Error };
+        }
+
+        internal static UmicatMemoryList ParseMemoryList(JObject b)
+        {
+            var r = new UmicatMemoryList { Ok = true };
+            if (b["memories"] is JArray arr)
+                foreach (var item in arr)
+                    if (item is JObject o)
+                        r.Memories.Add(new UmicatMemoryKey
+                        {
+                            Key = o["key"]?.ToString() ?? "",
+                            Chars = o["chars"]?.ToObject<long?>() ?? 0,
+                            Entries = o["entries"]?.ToObject<int?>() ?? 0,
+                            ExpiresAt = o["expiresAt"]?.Type == JTokenType.Null ? null : o["expiresAt"]?.ToString(),
+                            UpdatedAt = o["updatedAt"]?.Type == JTokenType.Null ? null : o["updatedAt"]?.ToString(),
+                        });
             return r;
         }
 
@@ -333,7 +394,9 @@ namespace Umicat.AI
                 return PostResult.Fail(Fail("network", 0, "the request failed: " + (req.error ?? "no response")));
 
             var message = parsed?["message"]?.ToString() ?? (string.IsNullOrEmpty(text) ? req.error : text);
-            return PostResult.Fail(Fail(CodeForStatus(status), status, message ?? ""));
+            var error = Fail(CodeForStatus(status), status, message ?? "");
+            error.Reason = parsed?["code"]?.ToString();
+            return PostResult.Fail(error);
         }
 
         private static Task SendAsync(UnityWebRequest req)
