@@ -124,6 +124,7 @@ namespace Umicat.AI
                 Say = b["say"]?.ToString() ?? "",
                 Do = ParseActions(b["do"] as JArray),
                 Usage = b["usage"] as JObject,
+                Truncated = b["truncated"]?.ToObject<bool?>() ?? false,
             };
         }
 
@@ -146,7 +147,7 @@ namespace Umicat.AI
             if (!res.Ok) return new UmicatCompleteResult { Ok = false, Error = res.Error };
             // one-of with no matching choice: the server answers ok:false and no text.
             bool ok = res.Body["ok"]?.ToObject<bool?>() ?? true;
-            return new UmicatCompleteResult { Ok = ok, Text = res.Body["text"]?.ToString() ?? "" };
+            return new UmicatCompleteResult { Ok = ok, Text = res.Body["text"]?.ToString() ?? "", Truncated = res.Body["truncated"]?.ToObject<bool?>() ?? false };
         }
 
         /// <summary>
@@ -159,7 +160,7 @@ namespace Umicat.AI
         {
             var res = await CallRaw("/complete", request);
             if (!res.Ok) return new UmicatCompleteResult { Ok = false, Error = res.Error };
-            return new UmicatCompleteResult { Ok = true, Text = res.Body["text"]?.ToString() ?? "" };
+            return new UmicatCompleteResult { Ok = true, Text = res.Body["text"]?.ToString() ?? "", Truncated = res.Body["truncated"]?.ToObject<bool?>() ?? false };
         }
 
         public bool IsSignedIn() => !string.IsNullOrEmpty(_token) && NowMs() < _tokenExpiresMs - RenewMarginMs;

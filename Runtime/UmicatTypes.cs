@@ -13,6 +13,8 @@ namespace Umicat.AI
         public List<UmicatAction> Do = new List<UmicatAction>();
         /// <summary>Token usage, as the server reports it (may be null).</summary>
         public JObject Usage;
+        /// <summary>True when the reply stopped at maxTokens: the line may be cut off or missing (and was still charged). Raise maxTokens, or leave it unset.</summary>
+        public bool Truncated;
         /// <summary>Set when <see cref="Ok"/> is false.</summary>
         public UmicatError Error;
     }
@@ -22,6 +24,8 @@ namespace Umicat.AI
     {
         public bool Ok;
         public string Text;
+        /// <summary>True when the reply stopped at maxTokens: the line may be cut off or missing (and was still charged). Raise maxTokens, or leave it unset.</summary>
+        public bool Truncated;
         public UmicatError Error;
     }
 
