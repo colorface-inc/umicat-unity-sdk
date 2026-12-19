@@ -181,7 +181,19 @@ namespace Umicat.AI.Tests
             {
                 Playbook = "suspect",
                 History = ask.History,
-                Actions = new() { new() { Name = "accuse", Args = new() { ["who"] = "string", ["certainty"] = "number" } } },
+                Actions = new()
+                {
+                    new() { Name = "accuse", Args = new() { ["who"] = "string", ["certainty"] = "number" } },
+                    new()
+                    {
+                        Name = "set_mood", Required = true,
+                        Args = new()
+                        {
+                            ["trust"] = new UmicatArgSpec { Type = "integer", Min = 0, Max = 100 },
+                            ["emotion"] = new UmicatArgSpec { Enum = new() { "CALM", "ANGRY" } },
+                        },
+                    },
+                },
             };
             var tk = _ai.Act(withAction);
             yield return Await(tk);
@@ -190,6 +202,8 @@ namespace Umicat.AI.Tests
             var acts = tk.Result.Do;
             Check(acts.Count == 1 && acts[0].Name == "accuse" && (double?)(acts[0].Args?["certainty"]) == 1,
                 "with the declared action and example arguments", acts.Count);
+            Check(tk.Result.Missing.Count == 1 && tk.Result.Missing[0] == "set_mood" && tk.Result.Rejected.Count == 0,
+                "a required action it did not call comes back under Missing", string.Join(",", tk.Result.Missing));
 
             var tc = _ai.Complete(new UmicatCompleteRequest { Prompt = "Name three suspects" });
             yield return Await(tc);

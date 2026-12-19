@@ -30,5 +30,47 @@ namespace Umicat.AI.Tests
             Assert.IsFalse(session.Ok);
             Assert.AreEqual("not_configured", session.Error.Code);
         }
+    
+        [Test]
+        public void ParseAct_ReadsRejectedAndMissing()
+        {
+            var r = UmicatClient.ParseAct(Newtonsoft.Json.Linq.JObject.Parse(
+                "{\"ok\":true,\"say\":\"Hi\",\"do\":[{\"name\":\"wave\",\"args\":{}}]," +
+                "\"rejected\":[{\"name\":\"set_mood\",\"args\":{\"trust\":140},\"reason\":\"trust must be at most 100\"}]," +
+                "\"missing\":[\"set_mood\"]}"));
+            Assert.AreEqual("wave", r.Do[0].Name);
+            Assert.AreEqual("set_mood", r.Rejected[0].Name);
+            Assert.AreEqual(140, (int)r.Rejected[0].Args["trust"]);
+            Assert.AreEqual("trust must be at most 100", r.Rejected[0].Reason);
+            CollectionAssert.AreEqual(new[] { "set_mood" }, r.Missing);
+
+            var plain = UmicatClient.ParseAct(Newtonsoft.Json.Linq.JObject.Parse("{\"ok\":true,\"say\":\"Hi\"}"));
+            Assert.IsEmpty(plain.Rejected);
+            Assert.IsEmpty(plain.Missing);
+        }
+
+        [Test]
+        public void ActionSpec_SerializesLimitsAndRequired()
+        {
+            var spec = new UmicatActionSpec
+            {
+                Name = "set_mood",
+                Required = true,
+                Args = new System.Collections.Generic.Dictionary<string, object>
+                {
+                    ["trust"] = new UmicatArgSpec { Type = "integer", Min = 0, Max = 100 },
+                    ["emotion"] = new UmicatArgSpec { Enum = new System.Collections.Generic.List<object> { "CALM", "ANGRY" } },
+                    ["note"] = "string",
+                },
+            };
+            var j = Newtonsoft.Json.Linq.JObject.Parse(UmicatClient.SerializeForTest(spec));
+            Assert.AreEqual(true, (bool)j["required"]);
+            Assert.AreEqual("integer", (string)j["args"]["trust"]["type"]);
+            Assert.AreEqual(100, (double)j["args"]["trust"]["max"]);
+            Assert.IsNull(j["args"]["emotion"]["min"]);
+            Assert.AreEqual("ANGRY", (string)j["args"]["emotion"]["enum"][1]);
+            Assert.AreEqual("string", (string)j["args"]["note"]);
+            Assert.IsNull(j["description"]);
+        }
     }
 }

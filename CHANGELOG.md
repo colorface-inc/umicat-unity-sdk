@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.0 — 2026-12-19
+
+- Arg limits and required actions on `act`. `UmicatActionSpec.Args` is now
+  `Dictionary<string, object>`: a type name as before, or a `UmicatArgSpec`
+  (`Type`, `Enum`, `Min`, `Max`). `UmicatActionSpec.Required` asks for the action
+  on every turn. `UmicatActResult.Rejected` holds calls that broke a limit (not in
+  `Do`), `UmicatActResult.Missing` the required actions with no accepted call.
+
 ## 0.3.0 — 2026-12-19
 
 - `Truncated` on `UmicatActResult` and `UmicatCompleteResult`: true when the

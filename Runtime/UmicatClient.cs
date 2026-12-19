@@ -57,7 +57,7 @@ namespace Umicat.AI
     {
         public const string Identity = "umicat";
         public const string DefaultBaseUrl = "https://api.umicat.ai";
-        public const string Version = "0.3.0";
+        public const string Version = "0.4.0";
 
         /// <summary>Renew this long before expiry, so a call never leaves with a token that dies in flight.</summary>
         private const long RenewMarginMs = 60_000;
@@ -117,8 +117,12 @@ namespace Umicat.AI
         {
             var res = await CallRaw("/act", request);
             if (!res.Ok) return new UmicatActResult { Ok = false, Error = res.Error };
-            var b = res.Body;
-            return new UmicatActResult
+            return ParseAct(res.Body);
+        }
+
+        internal static UmicatActResult ParseAct(JObject b)
+        {
+            var r = new UmicatActResult
             {
                 Ok = true,
                 Say = b["say"]?.ToString() ?? "",
@@ -126,7 +130,16 @@ namespace Umicat.AI
                 Usage = b["usage"] as JObject,
                 Truncated = b["truncated"]?.ToObject<bool?>() ?? false,
             };
+            if (b["rejected"] is JArray rejected)
+                foreach (var item in rejected)
+                    if (item is JObject o)
+                        r.Rejected.Add(new UmicatRejectedAction { Name = o["name"]?.ToString() ?? "", Args = o["args"] as JObject, Reason = o["reason"]?.ToString() ?? "" });
+            if (b["missing"] is JArray missing)
+                foreach (var item in missing) r.Missing.Add(item.ToString());
+            return r;
         }
+
+        internal static string SerializeForTest(object body) => JsonConvert.SerializeObject(body, JsonSettings);
 
         /// <summary>
         /// Run a task: a prompt you wrote in the AI service project

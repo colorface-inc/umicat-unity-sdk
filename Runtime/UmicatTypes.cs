@@ -15,6 +15,10 @@ namespace Umicat.AI
         public JObject Usage;
         /// <summary>True when the reply stopped at maxTokens: the line may be cut off or missing (and was still charged). Raise maxTokens, or leave it unset.</summary>
         public bool Truncated;
+        /// <summary>Calls that broke a limit declared on the action's args (enum, min, max). Not in <see cref="Do"/>; never carried out by the server. Empty when none.</summary>
+        public List<UmicatRejectedAction> Rejected = new List<UmicatRejectedAction>();
+        /// <summary>Actions marked <c>Required</c> with no accepted call this turn. Your game decides what that means (usually: keep the value you have). Empty when none.</summary>
+        public List<string> Missing = new List<string>();
         /// <summary>Set when <see cref="Ok"/> is false.</summary>
         public UmicatError Error;
     }
@@ -34,6 +38,14 @@ namespace Umicat.AI
     {
         public string Name;
         public JObject Args;
+    }
+
+    /// <summary>A call the model made that broke a declared limit. <see cref="Reason"/> is for a developer to read, not to branch on.</summary>
+    public sealed class UmicatRejectedAction
+    {
+        public string Name;
+        public JObject Args;
+        public string Reason;
     }
 
     /// <summary>
@@ -82,12 +94,27 @@ namespace Umicat.AI
         public string Text;
     }
 
-    /// <summary>An action the character may choose. Arg types are string, number, integer, boolean.</summary>
+    /// <summary>
+    /// An action the character may choose. Each arg is a type name (<c>"string"</c>,
+    /// <c>"number"</c>, <c>"integer"</c>, <c>"boolean"</c>) or a <see cref="UmicatArgSpec"/>
+    /// with limits, which the server also checks on the reply.
+    /// </summary>
     public sealed class UmicatActionSpec
     {
         public string Name;
         public string Description;
-        public Dictionary<string, string> Args;
+        public Dictionary<string, object> Args;
+        /// <summary>Ask for this action on every turn. Asked for, not forced: a turn without it lists it in <see cref="UmicatActResult.Missing"/>.</summary>
+        public bool? Required;
+    }
+
+    /// <summary>One arg with limits. <see cref="Type"/> may be left out when <see cref="Enum"/> or a range says it.</summary>
+    public sealed class UmicatArgSpec
+    {
+        public string Type;
+        public List<object> Enum;
+        public double? Min;
+        public double? Max;
     }
 
     /// <summary>The body of a <c>complete</c> call.</summary>
