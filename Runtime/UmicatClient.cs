@@ -57,7 +57,7 @@ namespace Umicat.AI
     {
         public const string Identity = "umicat";
         public const string DefaultBaseUrl = "https://api.umicat.ai";
-        public const string Version = "0.1.0";
+        public const string Version = "0.3.0";
 
         /// <summary>Renew this long before expiry, so a call never leaves with a token that dies in flight.</summary>
         private const long RenewMarginMs = 60_000;
