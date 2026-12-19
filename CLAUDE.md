@@ -67,3 +67,16 @@ the same position Godot shipped from.
 Ported layer-3 e2e; a drop-in Steamworks.NET ticket helper (only a commented
 example in the sample today); UPM git-URL / Asset Store listing; `.meta` files
 (appear once imported into a Unity project).
+
+## Reply flags
+
+`UmicatActResult.Truncated` / `UmicatCompleteResult.Truncated` (0.3.0): the
+reply stopped at `MaxTokens` (server ADR-074 D10). Unset `MaxTokens` = as long
+as the model allows.
+
+## Releasing
+
+Public, installed by git URL. Bump `package.json` `version`, the `Version`
+const in `UmicatClient.cs` (the User-Agent — it said 0.1.0 until 0.3.0), the
+README status line and `CHANGELOG.md`; run the EditMode tests through the host
+project (see TESTING.md); tag `vX.Y.Z`. 0.3.0 on 2026-12-19.
